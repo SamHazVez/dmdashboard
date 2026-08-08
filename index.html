@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMDashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="stairway" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">⚔</span>
+    <div class="brand-text">
+      <h1>DMDashboard</h1>
+      <p class="brand-sub">Registre de combat</p>
+    </div>
+  </div>
+
+  <div class="round-block">
+    <span class="round-label">Round</span>
+    <span class="round-value" id="roundValue">1</span>
+  </div>
+
+  <div class="topbar-actions">
+    <button id="prevTurnBtn" class="btn btn-ghost" title="Tour précédent">◂ Précédent</button>
+    <button id="nextTurnBtn" class="btn btn-primary" title="Tour suivant">Tour suivant ▸</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- Comparaison PV -->
+  <section class="panel hp-compare" aria-label="Comparaison des points de vie">
+    <h2 class="panel-title">Forces en présence</h2>
+    <div class="compare-row">
+      <div class="compare-side compare-players">
+        <span class="compare-label">Joueurs</span>
+        <span class="compare-value" id="playersHpValue">0 / 0</span>
+      </div>
+      <div class="compare-bar-track" id="compareBarTrack">
+        <div class="compare-bar-fill players" id="playersBarFill"></div>
+        <div class="compare-bar-fill enemies" id="enemiesBarFill"></div>
+        <div class="compare-mid-line"></div>
+      </div>
+      <div class="compare-side compare-enemies">
+        <span class="compare-label">Ennemis</span>
+        <span class="compare-value" id="enemiesHpValue">0 / 0</span>
+      </div>
+    </div>
+    <p class="compare-verdict" id="compareVerdict">Aucun combattant enregistré.</p>
+  </section>
+
+  <!-- Ajout de combattant -->
+  <section class="panel add-panel" aria-label="Ajouter un combattant">
+    <h2 class="panel-title">Ajouter un combattant</h2>
+    <form id="addForm" class="add-form">
+      <div class="field">
+        <label for="fName">Nom</label>
+        <input type="text" id="fName" placeholder="Grommash" required>
+      </div>
+      <div class="field field-narrow">
+        <label for="fType">Camp</label>
+        <select id="fType">
+          <option value="player">Joueur</option>
+          <option value="enemy">Ennemi</option>
+          <option value="npc">PNJ neutre</option>
+        </select>
+      </div>
+      <div class="field field-narrow">
+        <label for="fInit">Init.</label>
+        <input type="number" id="fInit" placeholder="—" required>
+      </div>
+      <div class="field field-narrow">
+        <label for="fHpMax">PV max</label>
+        <input type="number" id="fHpMax" min="0" placeholder="—" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-add">+ Ajouter</button>
+    </form>
+  </section>
+
+  <!-- Liste d'initiative -->
+  <section class="panel init-panel" aria-label="Ordre d'initiative">
+    <div class="init-panel-header">
+      <h2 class="panel-title">Ordre d'initiative</h2>
+      <span class="init-count" id="initCount">0 combattants</span>
+    </div>
+    <ol id="initList" class="init-list"></ol>
+    <p class="empty-hint" id="emptyHint">Ajoutez des combattants ci-dessus, ou importez un fichier JSON préparé à l'avance.</p>
+  </section>
+
+  <!-- Données JSON -->
+  <section class="panel data-panel" aria-label="Gestion des données">
+    <h2 class="panel-title">Données</h2>
+    <p class="data-hint">L'état du combat est sauvegardé automatiquement dans ce navigateur. Exportez pour préparer une rencontre à l'avance, ou importez un fichier existant.</p>
+    <div class="data-actions">
+      <button id="exportBtn" class="btn btn-ghost">Exporter JSON</button>
+      <label class="btn btn-ghost" for="importInput">Importer JSON</label>
+      <input type="file" id="importInput" accept="application/json" hidden>
+      <button id="resetRoundBtn" class="btn btn-ghost">Réinitialiser round</button>
+      <button id="clearAllBtn" class="btn btn-danger">Tout effacer</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <span>Roll for initiative</span>
+</footer>
+
+<template id="rowTemplate">
+  <li class="combatant-row" draggable="false">
+    <div class="turn-marker" aria-hidden="true"></div>
+    <div class="row-init">
+      <input type="number" class="init-input" aria-label="Initiative">
+    </div>
+    <div class="row-main">
+      <div class="row-top">
+        <input type="text" class="name-input" aria-label="Nom">
+        <select class="type-select" aria-label="Camp">
+          <option value="player">Joueur</option>
+          <option value="enemy">Ennemi</option>
+          <option value="npc">PNJ</option>
+        </select>
+      </div>
+      <div class="row-hp">
+        <input type="number" class="hp-current-input" aria-label="PV actuels" min="0">
+        <span class="hp-sep">/</span>
+        <input type="number" class="hp-max-input" aria-label="PV max" min="0">
+        <div class="hp-bar-track">
+          <div class="hp-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+    <button class="row-delete" title="Retirer" aria-label="Retirer ce combattant">✕</button>
+  </li>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>
