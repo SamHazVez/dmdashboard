@@ -37,7 +37,7 @@
 
   <!-- Comparaison PV -->
   <section class="panel hp-compare" aria-label="Comparaison des points de vie">
-    <h2 class="panel-title">Forces en présence</h2>
+    <h2 class="panel-title">Forces en présence — PV</h2>
     <div class="compare-row">
       <div class="compare-side compare-players">
         <span class="compare-label">Joueurs</span>
@@ -56,13 +56,34 @@
     <p class="compare-verdict" id="compareVerdict">Aucun combattant enregistré.</p>
   </section>
 
+  <!-- Comparaison CR / Niveau -->
+  <section class="panel cr-compare" aria-label="Comparaison du niveau des joueurs et du CR des ennemis">
+    <h2 class="panel-title">Forces en présence — Niveau vs CR</h2>
+    <div class="compare-row">
+      <div class="compare-side compare-players">
+        <span class="compare-label">Joueurs (niveau total)</span>
+        <span class="compare-value" id="playersCrValue">0</span>
+      </div>
+      <div class="compare-bar-track" id="crCompareBarTrack">
+        <div class="compare-bar-fill players" id="playersCrBarFill"></div>
+        <div class="compare-bar-fill enemies" id="enemiesCrBarFill"></div>
+        <div class="compare-mid-line"></div>
+      </div>
+      <div class="compare-side compare-enemies">
+        <span class="compare-label">Ennemis (CR total)</span>
+        <span class="compare-value" id="enemiesCrValue">0</span>
+      </div>
+    </div>
+    <p class="compare-verdict" id="crCompareVerdict">Aucune valeur renseignée.</p>
+  </section>
+
   <!-- Ajout de combattant -->
   <section class="panel add-panel" aria-label="Ajouter un combattant">
     <h2 class="panel-title">Ajouter un combattant</h2>
     <form id="addForm" class="add-form">
       <div class="field">
         <label for="fName">Nom</label>
-        <input type="text" id="fName" placeholder="Grommash" required>
+        <input type="text" id="fName" placeholder="Bob" required>
       </div>
       <div class="field field-narrow">
         <label for="fType">Camp</label>
@@ -79,6 +100,10 @@
       <div class="field field-narrow">
         <label for="fHpMax">PV max</label>
         <input type="number" id="fHpMax" min="0" placeholder="—" required>
+      </div>
+      <div class="field field-narrow">
+        <label for="fCr" id="fCrLabel">CR</label>
+        <input type="number" id="fCr" min="0" step="0.125" placeholder="—">
       </div>
       <button type="submit" class="btn btn-primary btn-add">+ Ajouter</button>
     </form>
@@ -97,7 +122,7 @@
   <!-- Données JSON -->
   <section class="panel data-panel" aria-label="Gestion des données">
     <h2 class="panel-title">Données</h2>
-    <p class="data-hint">L'état du combat est sauvegardé automatiquement dans ce navigateur. Exportez pour préparer une rencontre à l'avance, ou importez un fichier existant.</p>
+    <p class="data-hint">L'état du combat est sauvegardé automatiquement dans ce navigateur. Exportez pour préparer une rencontre à l'avance. Importer un fichier <strong>ajoute</strong> ses combattants à la liste actuelle, sans rien effacer.</p>
     <div class="data-actions">
       <button id="exportBtn" class="btn btn-ghost">Exporter JSON</button>
       <label class="btn btn-ghost" for="importInput">Importer JSON</label>
@@ -122,6 +147,10 @@
     <div class="row-main">
       <div class="row-top">
         <input type="text" class="name-input" aria-label="Nom">
+        <span class="cr-badge">
+          <span class="cr-label">CR</span>
+          <input type="number" class="cr-input" aria-label="CR (Challenge Rating)" min="0" step="0.125">
+        </span>
         <select class="type-select" aria-label="Camp">
           <option value="player">Joueur</option>
           <option value="enemy">Ennemi</option>
@@ -131,9 +160,29 @@
       <div class="row-hp">
         <input type="number" class="hp-current-input" aria-label="PV actuels" min="0">
         <span class="hp-sep">/</span>
-        <input type="number" class="hp-max-input" aria-label="PV max" min="0">
+        <input type="number" class="hp-max-input" aria-label="PV max (fixe)" min="0" readonly tabindex="-1">
         <div class="hp-bar-track">
           <div class="hp-bar-fill"></div>
+        </div>
+      </div>
+      <div class="row-spells">
+        <button type="button" class="spells-toggle" aria-expanded="false">
+          <span class="spells-toggle-label">Sorts</span>
+          <span class="spells-total-badge">0</span>
+          <span class="spells-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="spells-panel" hidden>
+          <div class="spells-grid">
+            <label class="spell-field"><span>Nv1</span><input type="number" class="spell-input" data-level="1" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv2</span><input type="number" class="spell-input" data-level="2" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv3</span><input type="number" class="spell-input" data-level="3" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv4</span><input type="number" class="spell-input" data-level="4" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv5</span><input type="number" class="spell-input" data-level="5" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv6</span><input type="number" class="spell-input" data-level="6" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv7</span><input type="number" class="spell-input" data-level="7" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv8</span><input type="number" class="spell-input" data-level="8" min="0" value="0"></label>
+            <label class="spell-field"><span>Nv9</span><input type="number" class="spell-input" data-level="9" min="0" value="0"></label>
+          </div>
         </div>
       </div>
     </div>

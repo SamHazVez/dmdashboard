@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "grimoire-combat-state-v1";
 
-  /** @typedef {{id:string, name:string, type:'player'|'enemy'|'npc', hpCurrent:number, hpMax:number, initiative:number}} Combatant */
+  /** @typedef {{id:string, name:string, type:'player'|'enemy'|'npc', hpCurrent:number, hpMax:number, initiative:number, cr:number}} Combatant */
 
   /** Application state. Shape is what gets exported/imported as JSON. */
   let state = {
@@ -36,6 +36,12 @@
     playersBarFill: document.getElementById("playersBarFill"),
     enemiesBarFill: document.getElementById("enemiesBarFill"),
     compareVerdict: document.getElementById("compareVerdict"),
+    fCr: document.getElementById("fCr"),
+    playersCrValue: document.getElementById("playersCrValue"),
+    enemiesCrValue: document.getElementById("enemiesCrValue"),
+    playersCrBarFill: document.getElementById("playersCrBarFill"),
+    enemiesCrBarFill: document.getElementById("enemiesCrBarFill"),
+    crCompareVerdict: document.getElementById("crCompareVerdict"),
   };
 
   // ------------------------------------------------------------------
@@ -62,15 +68,32 @@
     }
   }
 
-  function normalizeState(raw) {
-    const combatants = (raw.combatants || []).map((c, i) => ({
-      id: c.id || makeId(),
+  const SPELL_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  function computeSpellTotal(spells) {
+    return SPELL_LEVELS.reduce((sum, lvl) => sum + lvl * numberOr(spells[lvl], 0), 0);
+  }
+
+  function normalizeCombatant(c, i, { freshId = false } = {}) {
+    const rawSpells = c.spells && typeof c.spells === "object" ? c.spells : {};
+    const spells = {};
+    for (const lvl of SPELL_LEVELS) spells[lvl] = Math.max(0, Math.round(numberOr(rawSpells[lvl], 0)));
+
+    return {
+      id: freshId || !c.id ? makeId() : c.id,
       name: typeof c.name === "string" && c.name.trim() ? c.name : `Combattant ${i + 1}`,
       type: ["player", "enemy", "npc"].includes(c.type) ? c.type : "npc",
       hpMax: numberOr(c.hpMax, 10),
       hpCurrent: numberOr(c.hpCurrent, numberOr(c.hpMax, 10)),
       initiative: numberOr(c.initiative, 0),
-    }));
+      cr: numberOr(c.cr, 0),
+      spells,
+      spellTotal: computeSpellTotal(spells),
+    };
+  }
+
+  function normalizeState(raw) {
+    const combatants = (raw.combatants || []).map((c, i) => normalizeCombatant(c, i));
     return {
       round: numberOr(raw.round, 1),
       currentId: raw.currentId ?? (combatants[0] ? combatants[0].id : null),
@@ -124,6 +147,22 @@
     el.nextTurnBtn.disabled = ordered.length === 0;
   }
 
+  function applyCrFieldMode(c, crInput, crLabel) {
+    if (c.type === "player") {
+      crLabel.textContent = "NIV";
+      crInput.step = "1";
+      crInput.min = "0";
+      crInput.title = "Niveau du personnage";
+      crInput.value = Math.round(c.cr);
+    } else {
+      crLabel.textContent = "CR";
+      crInput.step = "0.125";
+      crInput.min = "0";
+      crInput.title = "Challenge Rating";
+      crInput.value = c.cr;
+    }
+  }
+
   function buildRow(c) {
     const node = el.rowTemplate.content.firstElementChild.cloneNode(true);
     node.dataset.id = c.id;
@@ -133,17 +172,26 @@
 
     const initInput = node.querySelector(".init-input");
     const nameInput = node.querySelector(".name-input");
+    const crInput = node.querySelector(".cr-input");
+    const crLabel = node.querySelector(".cr-label");
     const typeSelect = node.querySelector(".type-select");
     const hpCurrentInput = node.querySelector(".hp-current-input");
     const hpMaxInput = node.querySelector(".hp-max-input");
     const hpBarFill = node.querySelector(".hp-bar-fill");
     const deleteBtn = node.querySelector(".row-delete");
+    const spellsToggle = node.querySelector(".spells-toggle");
+    const spellsPanel = node.querySelector(".spells-panel");
+    const spellsTotalBadge = node.querySelector(".spells-total-badge");
+    const spellInputs = node.querySelectorAll(".spell-input");
 
     initInput.value = c.initiative;
     nameInput.value = c.name;
     typeSelect.value = c.type;
     hpCurrentInput.value = c.hpCurrent;
     hpMaxInput.value = c.hpMax;
+    hpMaxInput.readOnly = true;
+
+    applyCrFieldMode(c, crInput, crLabel);
 
     const ratio = c.hpMax > 0 ? c.hpCurrent / c.hpMax : 0;
     hpBarFill.style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
@@ -169,6 +217,15 @@
       }
     });
 
+    crInput.addEventListener("change", () => {
+      let v = Math.max(0, numberOr(crInput.value, 0));
+      if (c.type === "player") v = Math.round(v);
+      c.cr = v;
+      crInput.value = c.cr;
+      save();
+      render();
+    });
+
     typeSelect.addEventListener("change", () => {
       c.type = typeSelect.value;
       save();
@@ -183,12 +240,25 @@
       render();
     });
 
-    hpMaxInput.addEventListener("change", () => {
-      let v = Math.max(0, numberOr(hpMaxInput.value, c.hpMax));
-      c.hpMax = v;
-      if (c.hpCurrent > v) c.hpCurrent = v;
-      save();
-      render();
+    spellsToggle.addEventListener("click", () => {
+      const expanded = spellsToggle.getAttribute("aria-expanded") === "true";
+      spellsToggle.setAttribute("aria-expanded", String(!expanded));
+      spellsPanel.hidden = expanded;
+    });
+
+    spellsTotalBadge.textContent = String(c.spellTotal);
+
+    spellInputs.forEach((input) => {
+      const lvl = Number(input.dataset.level);
+      input.value = c.spells[lvl] || 0;
+      input.addEventListener("change", () => {
+        const v = Math.max(0, Math.round(numberOr(input.value, 0)));
+        input.value = v;
+        c.spells[lvl] = v;
+        c.spellTotal = computeSpellTotal(c.spells);
+        spellsTotalBadge.textContent = String(c.spellTotal);
+        save();
+      });
     });
 
     deleteBtn.addEventListener("click", () => {
@@ -233,6 +303,38 @@
       const edge = total > 0 ? Math.round((enemiesCurrent / total) * 100) : 50;
       el.compareVerdict.textContent = `Les ennemis dominent (${edge}% des PV en jeu).`;
     }
+
+    // --- Comparaison Niveau (joueurs) vs CR (ennemis) ---
+    const playersCr = players.reduce((s, c) => s + c.cr, 0);
+    const enemiesCr = enemies.reduce((s, c) => s + c.cr, 0)*4;
+
+    el.playersCrValue.textContent = String(Math.round(playersCr));
+    el.enemiesCrValue.textContent = formatCr(enemiesCr);
+
+    const crTotal = playersCr + enemiesCr;
+    const playersCrPct = crTotal > 0 ? (playersCr / crTotal) * 100 : 50;
+    const enemiesCrPct = crTotal > 0 ? (enemiesCr / crTotal) * 100 : 50;
+    el.playersCrBarFill.style.width = `${playersCrPct}%`;
+    el.enemiesCrBarFill.style.width = `${enemiesCrPct}%`;
+
+    if (playersCr === 0 && enemiesCr === 0) {
+      el.crCompareVerdict.textContent = "Aucune valeur renseignée.";
+    } else if (playersCr === enemiesCr) {
+      el.crCompareVerdict.textContent = "Niveau total et CR total à l'équilibre.";
+    } else if (enemiesCr > playersCr) {
+      el.crCompareVerdict.textContent = `CR ennemi total (${formatCr(enemiesCr)}) supérieur au niveau total des joueurs (${Math.round(playersCr)}) — combat potentiellement difficile.`;
+    } else {
+      el.crCompareVerdict.textContent = `Niveau total des joueurs (${Math.round(playersCr)}) supérieur au CR ennemi total (${formatCr(enemiesCr)}) — combat potentiellement facile.`;
+    }
+  }
+
+  function formatCr(v) {
+    // Affiche les CR fractionnaires usuels de D&D (1/8, 1/4, 1/2) proprement.
+    const fractions = { 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" };
+    if (Number.isInteger(v)) return String(v);
+    const rounded = Math.round(v * 1000) / 1000;
+    if (fractions[rounded]) return fractions[rounded];
+    return String(Math.round(rounded * 100) / 100);
   }
 
   // ------------------------------------------------------------------
@@ -281,7 +383,23 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        state = normalizeState(parsed);
+        const rawList = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed.combatants)
+          ? parsed.combatants
+          : null;
+
+        if (!rawList) throw new Error("Format inattendu : aucune liste de combattants trouvée.");
+
+        // Toujours des identifiants neufs à l'import, pour ne jamais entrer en
+        // collision avec des combattants déjà présents dans la liste actuelle.
+        const added = rawList.map((c, i) => normalizeCombatant(c, i, { freshId: true }));
+
+        state.combatants.push(...added);
+        if (state.currentId === null && added[0]) {
+          state.currentId = added[0].id;
+        }
+
         save();
         render();
       } catch (e) {
@@ -296,26 +414,51 @@
   // ------------------------------------------------------------------
   // Events
   // ------------------------------------------------------------------
+  el.fType.addEventListener("change", updateAddFormCrMode);
+  updateAddFormCrMode();
+
+  function updateAddFormCrMode() {
+    const fCrLabel = document.getElementById("fCrLabel");
+    if (el.fType.value === "player") {
+      fCrLabel.textContent = "Niveau";
+      el.fCr.step = "1";
+      el.fCr.min = "0";
+      el.fCr.placeholder = "—";
+    } else {
+      fCrLabel.textContent = "CR";
+      el.fCr.step = "0.125";
+      el.fCr.min = "0";
+      el.fCr.placeholder = "—";
+    }
+  }
+
   el.addForm.addEventListener("submit", (evt) => {
     evt.preventDefault();
     const name = el.fName.value.trim();
     if (!name) return;
 
+    const type = el.fType.value;
+    let crValue = Math.max(0, numberOr(el.fCr.value, 0));
+    if (type === "player") crValue = Math.round(crValue);
+
     /** @type {Combatant} */
     const combatant = {
       id: makeId(),
       name,
-      type: el.fType.value,
+      type,
       initiative: numberOr(el.fInit.value, 0),
       hpMax: Math.max(0, numberOr(el.fHpMax.value, 10)),
       hpCurrent: Math.max(0, numberOr(el.fHpMax.value, 10)),
+      cr: crValue,
+      spells: Object.fromEntries(SPELL_LEVELS.map((lvl) => [lvl, 0])),
+      spellTotal: 0,
     };
     state.combatants.push(combatant);
     if (state.currentId === null) state.currentId = combatant.id;
 
     save();
     render();
-    el.addForm.reset();
+    updateAddFormCrMode();
     el.fName.focus();
   });
 

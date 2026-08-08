@@ -196,12 +196,14 @@ button{ font-family: inherit; }
   grid-template-columns: 1.6fr 1fr;
   grid-template-areas:
     "hp    add"
+    "cr    add"
     "init  data"
     "init  .";
   gap: 20px;
 }
 
 .hp-compare{ grid-area: hp; }
+.cr-compare{ grid-area: cr; }
 .add-panel{ grid-area: add; }
 .init-panel{ grid-area: init; }
 .data-panel{ grid-area: data; }
@@ -211,6 +213,7 @@ button{ font-family: inherit; }
     grid-template-columns: 1fr;
     grid-template-areas:
       "hp"
+      "cr"
       "add"
       "init"
       "data";
@@ -445,6 +448,38 @@ button{ font-family: inherit; }
 .name-input:focus{ outline: none; border-bottom-color: var(--accent); }
 .name-input:hover{ border-bottom-color: var(--border); }
 
+.cr-badge{
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 8px 3px 10px;
+}
+
+.cr-label{
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+.cr-input{
+  width: 40px;
+  background: transparent;
+  border: none;
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 2px 0;
+  text-align: left;
+}
+.cr-input:focus{ outline: none; }
+.cr-badge:focus-within{ border-color: var(--accent); }
+
 .type-select{
   flex: 0 0 auto;
   font-size: 11px;
@@ -477,6 +512,13 @@ button{ font-family: inherit; }
 }
 .hp-current-input:focus, .hp-max-input:focus{ outline: none; border-color: var(--accent); }
 
+.hp-max-input[readonly]{
+  color: var(--muted);
+  background: var(--surface-2);
+  cursor: default;
+}
+.hp-max-input[readonly]:focus{ border-color: var(--border); }
+
 .hp-sep{ color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
 
 .hp-bar-track{
@@ -497,6 +539,95 @@ button{ font-family: inherit; }
 
 .hp-bar-fill.low{ background: linear-gradient(to right, #8a5a1f, var(--accent)); }
 .hp-bar-fill.critical{ background: linear-gradient(to right, #7a3226, var(--danger-strong)); }
+
+/* Spell tracker (players only) */
+.row-spells{ display: none; }
+.combatant-row.type-player .row-spells{ display: block; }
+
+.spells-toggle{
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color .15s ease, color .15s ease;
+}
+.spells-toggle:hover{ border-color: var(--accent-dim); color: var(--ink-dim); }
+.spells-toggle:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.spells-total-badge{
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 1px 7px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.spells-caret{ font-size: 9px; transition: transform .15s ease; }
+.spells-toggle[aria-expanded="true"] .spells-caret{ transform: rotate(180deg); }
+
+.spells-panel{
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.spells-grid{
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+}
+
+.spell-field{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.spell-field span{
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.spell-input{
+  width: 100%;
+  text-align: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  padding: 5px 2px;
+}
+.spell-input:focus{ outline: none; border-color: var(--accent); }
+
+.spells-hint{
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 520px){
+  .spells-grid{ grid-template-columns: repeat(3, 1fr); }
+}
 
 .row-delete{
   appearance: none;
