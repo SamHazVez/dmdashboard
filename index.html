@@ -27,6 +27,14 @@
     <span class="round-value" id="roundValue">1</span>
   </div>
 
+  <div class="save-block">
+    <button id="saveBtn" class="btn btn-ghost" type="button" title="Forcer une sauvegarde immédiate">💾 Sauvegarder</button>
+    <span class="save-status" id="saveStatus" role="status" aria-live="polite">
+      <span class="save-dot" id="saveDot"></span>
+      <span id="saveStatusText">Non sauvegardé</span>
+    </span>
+  </div>
+
   <div class="topbar-actions">
     <button id="prevTurnBtn" class="btn btn-ghost" title="Tour précédent">◂ Précédent</button>
     <button id="nextTurnBtn" class="btn btn-primary" title="Tour suivant">Tour suivant ▸</button>
@@ -41,7 +49,10 @@
     <div class="compare-row">
       <div class="compare-side compare-players">
         <span class="compare-label">Joueurs</span>
-        <span class="compare-value" id="playersHpValue">0 / 0</span>
+        <span class="compare-value-row">
+          <span class="compare-value" id="playersHpValue">0 / 0</span>
+          <span class="hp-temp-tag" id="playersHpTempTag" hidden>+0 temp</span>
+        </span>
       </div>
       <div class="compare-bar-track" id="compareBarTrack">
         <div class="compare-bar-fill players" id="playersBarFill"></div>
@@ -50,7 +61,10 @@
       </div>
       <div class="compare-side compare-enemies">
         <span class="compare-label">Ennemis</span>
-        <span class="compare-value" id="enemiesHpValue">0 / 0</span>
+        <span class="compare-value-row">
+          <span class="compare-value" id="enemiesHpValue">0 / 0</span>
+          <span class="hp-temp-tag" id="enemiesHpTempTag" hidden>+0 temp</span>
+        </span>
       </div>
     </div>
     <p class="compare-verdict" id="compareVerdict">Aucun combattant enregistré.</p>
@@ -159,6 +173,10 @@
       </div>
       <div class="row-hp">
         <input type="number" class="hp-current-input" aria-label="PV actuels" min="0">
+        <span class="hp-temp-wrap" title="PV temporaires">
+          <span class="hp-temp-icon" aria-hidden="true">🛡</span>
+          <input type="number" class="hp-temp-input" aria-label="PV temporaires" min="0" value="0">
+        </span>
         <span class="hp-sep">/</span>
         <input type="number" class="hp-max-input" aria-label="PV max (fixe)" min="0" readonly tabindex="-1">
         <div class="hp-bar-track">

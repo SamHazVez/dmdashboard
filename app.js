@@ -33,6 +33,8 @@
     clearAllBtn: document.getElementById("clearAllBtn"),
     playersHpValue: document.getElementById("playersHpValue"),
     enemiesHpValue: document.getElementById("enemiesHpValue"),
+    playersHpTempTag: document.getElementById("playersHpTempTag"),
+    enemiesHpTempTag: document.getElementById("enemiesHpTempTag"),
     playersBarFill: document.getElementById("playersBarFill"),
     enemiesBarFill: document.getElementById("enemiesBarFill"),
     compareVerdict: document.getElementById("compareVerdict"),
@@ -42,29 +44,55 @@
     playersCrBarFill: document.getElementById("playersCrBarFill"),
     enemiesCrBarFill: document.getElementById("enemiesCrBarFill"),
     crCompareVerdict: document.getElementById("crCompareVerdict"),
+    saveBtn: document.getElementById("saveBtn"),
+    saveStatus: document.getElementById("saveStatus"),
+    saveDot: document.getElementById("saveDot"),
+    saveStatusText: document.getElementById("saveStatusText"),
   };
 
   // ------------------------------------------------------------------
   // Persistence
   // ------------------------------------------------------------------
+  let saveIndicatorTimer = null;
+
+  function formatTime(date) {
+    return date.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function setSaveStatus(mode, message) {
+    el.saveStatus.classList.remove("is-saved", "is-saving", "is-error");
+    if (mode) el.saveStatus.classList.add(mode);
+    el.saveStatusText.textContent = message;
+  }
+
   function save() {
+    clearTimeout(saveIndicatorTimer);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveIndicatorTimer = setTimeout(() => {
+        setSaveStatus("is-saved", `Sauvegardé à ${formatTime(new Date())}`);
+      }, 150);
     } catch (e) {
       console.warn("Impossible de sauvegarder l'état localement :", e);
+      setSaveStatus("is-error", "Échec de la sauvegarde locale");
     }
   }
 
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) {
+        setSaveStatus(null, "Non sauvegardé");
+        return;
+      }
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.combatants)) {
         state = normalizeState(parsed);
+        setSaveStatus("is-saved", `Chargé depuis la dernière sauvegarde`);
       }
     } catch (e) {
       console.warn("État local corrompu, démarrage à vide.", e);
+      setSaveStatus("is-error", "Sauvegarde locale corrompue");
     }
   }
 
@@ -85,6 +113,7 @@
       type: ["player", "enemy", "npc"].includes(c.type) ? c.type : "npc",
       hpMax: numberOr(c.hpMax, 10),
       hpCurrent: numberOr(c.hpCurrent, numberOr(c.hpMax, 10)),
+      hpTemp: Math.max(0, numberOr(c.hpTemp, 0)),
       initiative: numberOr(c.initiative, 0),
       cr: numberOr(c.cr, 0),
       spells,
@@ -176,6 +205,7 @@
     const crLabel = node.querySelector(".cr-label");
     const typeSelect = node.querySelector(".type-select");
     const hpCurrentInput = node.querySelector(".hp-current-input");
+    const hpTempInput = node.querySelector(".hp-temp-input");
     const hpMaxInput = node.querySelector(".hp-max-input");
     const hpBarFill = node.querySelector(".hp-bar-fill");
     const deleteBtn = node.querySelector(".row-delete");
@@ -188,6 +218,7 @@
     nameInput.value = c.name;
     typeSelect.value = c.type;
     hpCurrentInput.value = c.hpCurrent;
+    hpTempInput.value = c.hpTemp;
     hpMaxInput.value = c.hpMax;
     hpMaxInput.readOnly = true;
 
@@ -240,6 +271,14 @@
       render();
     });
 
+    hpTempInput.addEventListener("change", () => {
+      const v = Math.max(0, Math.round(numberOr(hpTempInput.value, 0)));
+      c.hpTemp = v;
+      hpTempInput.value = v;
+      save();
+      render();
+    });
+
     spellsToggle.addEventListener("click", () => {
       const expanded = spellsToggle.getAttribute("aria-expanded") === "true";
       spellsToggle.setAttribute("aria-expanded", String(!expanded));
@@ -276,15 +315,24 @@
 
     const playersCurrent = players.reduce((s, c) => s + c.hpCurrent, 0);
     const playersMax = players.reduce((s, c) => s + c.hpMax, 0);
+    const playersTemp = players.reduce((s, c) => s + c.hpTemp, 0);
     const enemiesCurrent = enemies.reduce((s, c) => s + c.hpCurrent, 0);
     const enemiesMax = enemies.reduce((s, c) => s + c.hpMax, 0);
+    const enemiesTemp = enemies.reduce((s, c) => s + c.hpTemp, 0);
 
     el.playersHpValue.textContent = `${playersCurrent} / ${playersMax}`;
     el.enemiesHpValue.textContent = `${enemiesCurrent} / ${enemiesMax}`;
 
-    const total = playersCurrent + enemiesCurrent;
-    const playersPct = total > 0 ? (playersCurrent / total) * 100 : 50;
-    const enemiesPct = total > 0 ? (enemiesCurrent / total) * 100 : 50;
+    el.playersHpTempTag.hidden = playersTemp <= 0;
+    el.playersHpTempTag.textContent = `+${playersTemp} temp`;
+    el.enemiesHpTempTag.hidden = enemiesTemp <= 0;
+    el.enemiesHpTempTag.textContent = `+${enemiesTemp} temp`;
+
+    const playersEffective = playersCurrent + playersTemp;
+    const enemiesEffective = enemiesCurrent + enemiesTemp;
+    const total = playersEffective + enemiesEffective;
+    const playersPct = total > 0 ? (playersEffective / total) * 100 : 50;
+    const enemiesPct = total > 0 ? (enemiesEffective / total) * 100 : 50;
     el.playersBarFill.style.width = `${playersPct}%`;
     el.enemiesBarFill.style.width = `${enemiesPct}%`;
 
@@ -294,14 +342,14 @@
       el.compareVerdict.textContent = "Aucun joueur dans le combat.";
     } else if (enemies.length === 0) {
       el.compareVerdict.textContent = "Aucun ennemi dans le combat.";
-    } else if (playersCurrent === enemiesCurrent) {
+    } else if (playersEffective === enemiesEffective) {
       el.compareVerdict.textContent = "Forces à l'équilibre.";
-    } else if (playersCurrent > enemiesCurrent) {
-      const edge = total > 0 ? Math.round((playersCurrent / total) * 100) : 50;
-      el.compareVerdict.textContent = `Les joueurs dominent (${edge}% des PV en jeu).`;
+    } else if (playersEffective > enemiesEffective) {
+      const edge = total > 0 ? Math.round((playersEffective / total) * 100) : 50;
+      el.compareVerdict.textContent = `Les joueurs dominent (${edge}% des PV en jeu, PV temporaires inclus).`;
     } else {
-      const edge = total > 0 ? Math.round((enemiesCurrent / total) * 100) : 50;
-      el.compareVerdict.textContent = `Les ennemis dominent (${edge}% des PV en jeu).`;
+      const edge = total > 0 ? Math.round((enemiesEffective / total) * 100) : 50;
+      el.compareVerdict.textContent = `Les ennemis dominent (${edge}% des PV en jeu, PV temporaires inclus).`;
     }
 
     // --- Comparaison Niveau (joueurs) vs CR (ennemis) ---
@@ -449,6 +497,7 @@
       initiative: numberOr(el.fInit.value, 0),
       hpMax: Math.max(0, numberOr(el.fHpMax.value, 10)),
       hpCurrent: Math.max(0, numberOr(el.fHpMax.value, 10)),
+      hpTemp: 0,
       cr: crValue,
       spells: Object.fromEntries(SPELL_LEVELS.map((lvl) => [lvl, 0])),
       spellTotal: 0,
@@ -464,6 +513,10 @@
 
   el.nextTurnBtn.addEventListener("click", () => advanceTurn(1));
   el.prevTurnBtn.addEventListener("click", () => advanceTurn(-1));
+
+  el.saveBtn.addEventListener("click", () => {
+    save();
+  });
 
   el.exportBtn.addEventListener("click", exportState);
 

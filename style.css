@@ -145,6 +145,57 @@ button{ font-family: inherit; }
 .topbar-actions{ display: flex; gap: 10px; }
 
 /* ============================================================
+   Save indicator
+   ============================================================ */
+.save-block{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+}
+
+.save-status{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.save-dot{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: 0 0 auto;
+  transition: background .2s ease, box-shadow .2s ease;
+}
+
+.save-status.is-saved .save-dot{
+  background: var(--player);
+  box-shadow: 0 0 6px 1px rgba(116,160,132,.5);
+}
+
+.save-status.is-saving .save-dot{
+  background: var(--accent);
+  box-shadow: 0 0 6px 1px rgba(212,162,76,.5);
+  animation: save-pulse 1s ease-in-out infinite;
+}
+
+.save-status.is-error .save-dot{
+  background: var(--danger-strong);
+  box-shadow: 0 0 6px 1px rgba(224,91,76,.5);
+}
+
+@keyframes save-pulse{
+  0%, 100%{ opacity: 1; }
+  50%{ opacity: .35; }
+}
+
+/* ============================================================
    Buttons
    ============================================================ */
 .btn{
@@ -249,6 +300,24 @@ button{ font-family: inherit; }
 
 .compare-side{ display: flex; flex-direction: column; gap: 4px; min-width: 96px; }
 .compare-enemies{ align-items: flex-end; text-align: right; }
+
+.compare-value-row{
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.compare-enemies .compare-value-row{ justify-content: flex-end; }
+
+.hp-temp-tag{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #7fa8c9;
+  background: rgba(127,168,201,.12);
+  border: 1px solid rgba(127,168,201,.35);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
 
 .compare-label{
   font-size: 11px;
@@ -497,7 +566,33 @@ button{ font-family: inherit; }
 .combatant-row.type-enemy .type-select{ color: var(--enemy); border-color: color-mix(in srgb, var(--enemy) 40%, var(--border)); }
 .combatant-row.type-npc .type-select{ color: var(--npc); border-color: color-mix(in srgb, var(--npc) 40%, var(--border)); }
 
-.row-hp{ display: flex; align-items: center; gap: 6px; }
+.row-hp{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.hp-temp-wrap{
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(127,168,201,.1);
+  border: 1px solid rgba(127,168,201,.3);
+  border-radius: var(--radius-sm);
+  padding: 3px 5px;
+}
+
+.hp-temp-icon{ font-size: 11px; line-height: 1; opacity: .85; }
+
+.hp-temp-input{
+  width: 30px;
+  text-align: center;
+  background: transparent;
+  border: none;
+  color: #7fa8c9;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 2px 0;
+}
+.hp-temp-input:focus{ outline: none; }
+.hp-temp-wrap:focus-within{ border-color: #7fa8c9; }
 
 .hp-current-input, .hp-max-input{
   width: 46px;
@@ -540,9 +635,7 @@ button{ font-family: inherit; }
 .hp-bar-fill.low{ background: linear-gradient(to right, #8a5a1f, var(--accent)); }
 .hp-bar-fill.critical{ background: linear-gradient(to right, #7a3226, var(--danger-strong)); }
 
-/* Spell tracker (players only) */
-.row-spells{ display: none; }
-.combatant-row.type-player .row-spells{ display: block; }
+/* Spell tracker (tous les camps peuvent lancer des sorts) */
 
 .spells-toggle{
   appearance: none;
