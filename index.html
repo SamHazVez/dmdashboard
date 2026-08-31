@@ -17,7 +17,7 @@
   <div class="brand">
     <span class="brand-mark">⚔</span>
     <div class="brand-text">
-      <h1>DMDashboard</h1>
+      <h1>DM Dashboard</h1>
       <p class="brand-sub">Registre de combat</p>
     </div>
   </div>
@@ -172,13 +172,10 @@
         </select>
       </div>
       <div class="row-hp">
-        <input type="number" class="hp-current-input" aria-label="PV actuels" min="0">
-        <span class="hp-temp-wrap" title="PV temporaires">
-          <span class="hp-temp-icon" aria-hidden="true">🛡</span>
-          <input type="number" class="hp-temp-input" aria-label="PV temporaires" min="0" value="0">
-        </span>
+        <input type="number" class="hp-current-input" aria-label="PV actuels" min="0" title="PV">
         <span class="hp-sep">/</span>
-        <input type="number" class="hp-max-input" aria-label="PV max (fixe)" min="0" readonly tabindex="-1">
+        <input type="number" class="hp-max-input" aria-label="PV max (fixe)" min="0" readonly tabindex="-1" title="PV max">
+        <input type="number" class="hp-temp-input" aria-label="PV temporaires" min="0" value="0" title="PV temporaires">
         <div class="hp-bar-track">
           <div class="hp-bar-fill"></div>
         </div>
